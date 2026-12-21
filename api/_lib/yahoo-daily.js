@@ -37,9 +37,23 @@ function extraeSerieAjustada(json) {
   return fechas.length ? { fechas, opens, closes } : null;
 }
 
+// `range` es un rango de Yahoo ('5y', '10y') o una ventana fija
+// { desde: 'YYYY-MM-DD', hasta: 'YYYY-MM-DD' } (→ period1/period2, `hasta`
+// inclusive). Para más de 10 años hay que usar la ventana fija: con
+// `range=max` Yahoo IGNORA interval=1d y devuelve velas mensuales o semanales
+// (verificado contra Yahoo real el 21-dic-2026: QQQ → 334 velas desde 1999).
+function parametrosRango(range) {
+  if (range && typeof range === 'object') {
+    const p1 = Math.floor(Date.parse(range.desde + 'T00:00:00Z') / 1000);
+    const p2 = Math.floor(Date.parse(range.hasta + 'T00:00:00Z') / 1000) + 86400;
+    return `period1=${p1}&period2=${p2}`;
+  }
+  return `range=${encodeURIComponent(range)}`;
+}
+
 async function bajaSerie(symbol, range) {
   const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}`
-    + `?interval=1d&range=${encodeURIComponent(range)}&events=div%2Csplit`;
+    + `?interval=1d&${parametrosRango(range)}&events=div%2Csplit`;
   for (let intento = 0; intento <= REINTENTOS; intento++) {
     const r = await fetch(url, { headers: UA }).catch(() => null);
     if (r && r.ok) {
@@ -67,4 +81,4 @@ async function bajaSeries(symbols, range) {
   return out;
 }
 
-export { extraeSerieAjustada, bajaSerie, bajaSeries, UA, CONCURRENCIA, REINTENTOS };
+export { extraeSerieAjustada, parametrosRango, bajaSerie, bajaSeries, UA, CONCURRENCIA, REINTENTOS };
