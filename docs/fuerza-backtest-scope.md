@@ -7,7 +7,8 @@
 
 **Estado: CERRADO — veredicto NO-GO.** La corrida oficial (cobertura y
 veredicto) la hizo Lety desde su terminal contra el endpoint desplegado, tras
-el merge, y la reportó el 21-dic-2026. Los criterios no se tocaron entre el
+el merge, el 20-dic-2026 a las 19:25 hora de Monterrey
+(2026-12-21T01:25Z). Los criterios no se tocaron entre el
 pre-registro y la corrida. Las cifras de esa corrida no están copiadas en este
 documento: aquí solo consta el veredicto.
 
