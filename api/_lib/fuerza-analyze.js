@@ -51,8 +51,8 @@
 // pinea (tests/fuerza-analyze.test.mjs). NO SE CAMBIAN después de ver datos.
 const CRITERIOS_FUERZA = Object.freeze({
   // Ventana y benchmark
-  desde: '2010-01-01',             // date-lint-ok: ventana congelada del pre-registro, no un reloj
-  hasta: '2026-12-18',             // date-lint-ok: ídem — si se moviera con el tiempo dejaría de ser pre-registrada
+  desde: '2010-01-01',             /* date-lint-ok: ventana congelada del pre-registro, no un reloj */
+  hasta: '2026-12-18',             /* date-lint-ok: ídem — si se moviera con el tiempo dejaría de ser pre-registrada */
   benchmark: 'QQQ',
   // Semana
   min_sesiones_semana: 4,          // < 4 sesiones → descartada y contada

@@ -41,7 +41,7 @@ export const maxDuration = 300;
 // 'max': la ventana arranca en 2010 y '10y' no llega. Lo anterior a la
 // ventana solo sirve de calentamiento (cierre de la semana previa, EMAs).
 const RANGO_YAHOO = 'max';
-const CALENTAMIENTO_DESDE = '2009-01-01';   // date-lint-ok: un año antes de la ventana congelada
+const CALENTAMIENTO_DESDE = '2009-01-01';   /* date-lint-ok: un año antes de la ventana congelada */
 
 function desdeFecha(serie, desde) {
   let i = 0;
