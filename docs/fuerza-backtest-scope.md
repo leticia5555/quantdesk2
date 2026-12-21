@@ -5,12 +5,16 @@
 `CRITERIOS_FUERZA` (`api/_lib/fuerza-analyze.js`), pineados por
 `tests/fuerza-analyze.test.mjs`. Mover una portería rompe un test y se ve en el diff.
 
-**Estado:** máquina entregada con tests verdes. **El veredicto NO se ha
-corrido.** El sandbox donde se construyó no tiene `DATABASE_URL` (Neon), así
-que el universo real de `pead_earnings` no se pudo leer. Sí se llegó a Yahoo:
-se verificó la descarga de velas y se corrió **solo la cobertura** con el
-universo v0 de `api/_lib/pead-universe.js` como sustituto (§7.1). Los números
-de los tests son sintéticos. La corrida oficial es post-merge.
+**Estado: CERRADO — veredicto NO-GO.** La corrida oficial (cobertura y
+veredicto) la hizo Lety desde su terminal contra el endpoint desplegado, tras
+el merge, y la reportó el 21-dic-2026. Los criterios no se tocaron entre el
+pre-registro y la corrida. Las cifras de esa corrida no están copiadas en este
+documento: aquí solo consta el veredicto.
+
+Antes del merge, la máquina se construyó en un sandbox sin `DATABASE_URL`
+(Neon): ahí solo se verificó la descarga de Yahoo y se corrió la cobertura con
+el universo v0 de `api/_lib/pead-universe.js` como sustituto (§7.1), sin mirar
+resultados. Los números de los tests son sintéticos.
 
 ---
 
