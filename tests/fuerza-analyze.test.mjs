@@ -208,7 +208,10 @@ console.log('fuerza-analyze: gate del CRON_SECRET y SOLO LECTURA');
   ok(queries.length === 1 && queries.every((q) => /^\s*select/i.test(q)), 'UNA query y es SELECT', JSON.stringify(queries));
   ok(/from pead_earnings/i.test(queries[0]), 'el universo sale de pead_earnings');
   ok(!queries.some((q) => /create table|alter table|insert into|update |delete from|truncate|cron_heartbeat/i.test(q)), 'ni DDL, ni DML, ni heartbeat');
-  ok(urls.length > 0 && urls.every((u) => u.includes('range=max') && u.includes('interval=1d')), 'Yahoo: velas diarias, historia completa');
+  // 2009-01-01 00:00 UTC → 2026-12-19 00:00 UTC (hasta inclusive). NUNCA range=max:
+  // Yahoo devuelve velas mensuales con max aunque se pida interval=1d.
+  ok(urls.length > 0 && urls.every((u) => u.includes('interval=1d') && u.includes('period1=1230768000&period2=1797638400') && !u.includes('range=')),
+    'Yahoo: velas diarias con ventana fija period1/period2, sin range=max', urls[0]);
   ok(urls.some((u) => /\/chart\/QQQ\?/.test(u)) && urls.some((u) => /\/chart\/SPY\?/.test(u)) && urls.some((u) => /\/chart\/XLK\?/.test(u)), 'baja QQQ, SPY y los ETFs de sector');
   ok(res.headers['Cache-Control'] === 'no-store', 'no-store');
   ok(res.body.criterios === C, 'el JSON publica los criterios congelados');
@@ -260,6 +263,18 @@ console.log('fuerza-analyze: gate del CRON_SECRET y SOLO LECTURA');
   await handler(GET({}, AUTH), sinKo);
   ok(sinKo.code === 200 && sinKo.body.datos.sin_precios.join() === 'KO' && sinKo.body.principal.cobertura.simbolos === SIMBOLOS.length - 1,
     'símbolo sin precios: reportado y fuera del análisis', JSON.stringify(sinKo.body.datos?.sin_precios));
+  // Yahoo con velas MENSUALES (lo que devuelve range=max): el endpoint se niega.
+  const mensual = (x) => { const k = x.fechas.map((f, i) => (i % 21 === 0 ? i : -1)).filter((i) => i >= 0);
+    return { fechas: k.map((i) => x.fechas[i]), opens: k.map((i) => x.opens[i]), closes: k.map((i) => x.closes[i]) }; };
+  global.fetch = mockFetch({ simbolos: FX.nulo.simbolos, series: Object.fromEntries(Object.entries(FX.nulo.series).map(([s, x]) => [s, mensual(x)])) });
+  const noDiario = mockRes();
+  await handler(GET({}, AUTH), noDiario);
+  ok(noDiario.code === 502 && /no es diaria/.test(noDiario.body.error), 'Yahoo devuelve velas no diarias → 502, no un backtest silenciosamente roto', noDiario.code);
+  ok(L.calendarioEsDiario(FX.nulo.calendario) && !L.calendarioEsDiario(mensual(FX.nulo.series.QQQ).fechas) && !L.calendarioEsDiario([]), 'calendarioEsDiario: sí con sesiones, no con velas mensuales ni vacío');
+  const { parametrosRango } = await import('../api/_lib/yahoo-daily.js');
+  ok(parametrosRango('5y') === 'range=5y' && parametrosRango('10y') === 'range=10y', 'yahoo-daily: los rangos de siempre no cambian');
+  ok(parametrosRango({ desde: '2009-01-01', hasta: '2026-12-18' }) === 'period1=1230768000&period2=1797638400', 'yahoo-daily: ventana fija → period1/period2 con `hasta` inclusive');
+
   global.fetch = mockFetch({ simbolos: [], series: {} });
   const vacio = mockRes();
   await handler(GET({}, AUTH), vacio);

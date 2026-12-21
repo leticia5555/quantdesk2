@@ -31,17 +31,19 @@
 
 import { sql } from './_lib/db.js';
 import { recortaVelasIncompletas, alineaAlCalendario } from './_lib/pead-analyze.js';
-import { CRITERIOS_FUERZA, SECTOR_DE, corre, renderResumenMarkdown } from './_lib/fuerza-analyze.js';
+import { CRITERIOS_FUERZA, SECTOR_DE, corre, calendarioEsDiario, renderResumenMarkdown } from './_lib/fuerza-analyze.js';
 import { bajaSeries } from './_lib/yahoo-daily.js';
 
 // ~100 símbolos + QQQ + SPY + 11 ETFs de sector, historia completa, y
 // principal + 9 sensibilidades + 1 exploratorio.
 export const maxDuration = 300;
 
-// 'max': la ventana arranca en 2010 y '10y' no llega. Lo anterior a la
-// ventana solo sirve de calentamiento (cierre de la semana previa, EMAs).
-const RANGO_YAHOO = 'max';
+// Ventana FIJA (period1/period2), no `range`: '10y' no llega a 2010 y con
+// 'max' Yahoo devuelve velas mensuales aunque se pida interval=1d. Lo
+// anterior a la ventana solo sirve de calentamiento (cierre de la semana
+// previa, EMAs).
 const CALENTAMIENTO_DESDE = '2009-01-01';   /* date-lint-ok: un año antes de la ventana congelada */
+const RANGO_YAHOO = { desde: CALENTAMIENTO_DESDE, hasta: CRITERIOS_FUERZA.hasta };
 
 function desdeFecha(serie, desde) {
   let i = 0;
@@ -85,6 +87,11 @@ export default async function handler(req, res) {
       return res.status(502).json({ error: `Sin serie de ${C.benchmark}: no hay benchmark, no hay análisis.` });
     }
     const calendario = qqqCruda.fechas;
+    // Si Yahoo devolviera otra granularidad (le pasa con range=max), todo lo
+    // de abajo correría sin error sobre "semanas" de una vela. Mejor morir aquí.
+    if (!calendarioEsDiario(calendario)) {
+      return res.status(502).json({ error: `La serie de ${C.benchmark} no es diaria (${calendario.length} velas entre ${calendario[0]} y ${calendario[calendario.length - 1]}): no se analiza.` });
+    }
     const alinea = (s) => { const p = prepara(s); return p ? alineaAlCalendario(p, calendario) : null; };
     const qqq = alineaAlCalendario(qqqCruda, calendario);
     const spy = alinea(C.sens_benchmark);

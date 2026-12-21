@@ -5,10 +5,12 @@
 `CRITERIOS_FUERZA` (`api/_lib/fuerza-analyze.js`), pineados por
 `tests/fuerza-analyze.test.mjs`. Mover una portería rompe un test y se ve en el diff.
 
-**Estado:** máquina entregada con tests verdes, **sin correr contra datos
-reales**. El sandbox donde se construyó no tiene `DATABASE_URL` (Neon) y su red
-bloquea `query1.finance.yahoo.com`. Ningún número de este documento ni de los
-tests viene del mercado: todos son sintéticos. Se corre post-merge.
+**Estado:** máquina entregada con tests verdes. **El veredicto NO se ha
+corrido.** El sandbox donde se construyó no tiene `DATABASE_URL` (Neon), así
+que el universo real de `pead_earnings` no se pudo leer. Sí se llegó a Yahoo:
+se verificó la descarga de velas y se corrió **solo la cobertura** con el
+universo v0 de `api/_lib/pead-universe.js` como sustituto (§7.1). Los números
+de los tests son sintéticos. La corrida oficial es post-merge.
 
 ---
 
@@ -160,10 +162,21 @@ curl -s -H "Authorization: Bearer $CRON_SECRET" \
   "https://quantdesk2.vercel.app/api/fuerza-analyze?format=md"
 ```
 
-**Sin verificar contra Yahoo real:** el endpoint pide `range=max` (la ventana
-arranca en 2010 y `10y` no llega). En el paso 1 hay que mirar que "última
-sesión con datos" sea 2026-12-18 y que las semanas totales ronden 885; si
-Yahoo devolviera otra granularidad o menos historia, la cobertura lo delata.
+### 7.1 Lo que sí se verificó contra Yahoo real (21-dic-2026)
+
+- **`range=max` no sirve.** Con `interval=1d&range=max` Yahoo devuelve velas
+  mensuales (QQQ: 334 velas desde 1999). El endpoint pide una ventana fija
+  `period1/period2` (2009-01-01 → 2026-12-18), que sí devuelve diarias (QQQ:
+  4 519 velas), y **se niega a correr (502) si el calendario no es diario**.
+- **Cobertura con el universo v0** (99 símbolos; NO es la lectura de Neon, y
+  `pead_earnings` puede traer otros): 885 semanas en la ventana, 884 válidas,
+  1 corta; 112 semanas rojas (3 sin ninguna señal); 16.6 señales por semana
+  roja (1 857 señales); 0 velas faltantes; 2 168 pares símbolo × semana sin
+  listar; MMC sin precios en Yahoo. Con esos números el criterio (1) de muestra
+  pasaría. **No se miró ningún resultado.**
+
+En el paso 1 de la corrida oficial hay que comparar contra esto: última sesión
+2026-12-18, ~885 semanas, ~112 rojas. Si difiere mucho, parar.
 
 ## 8. Archivos
 

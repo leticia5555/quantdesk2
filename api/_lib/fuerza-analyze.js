@@ -195,6 +195,19 @@ function construyeSemanas(calendario, { desde, hasta, minSesiones = CRITERIOS_FU
   return { semanas: validas, conteo, cortas, sesiones_usadas: n };
 }
 
+// ¿El calendario es de velas DIARIAS? Entre dos sesiones seguidas casi nunca
+// pasan más de 5 días naturales (fin de semana largo). Si Yahoo devuelve
+// velas semanales o mensuales esto da false y el endpoint se niega a seguir.
+function calendarioEsDiario(calendario) {
+  if (!Array.isArray(calendario) || calendario.length < 20) return false;
+  let cortos = 0;
+  for (let i = 1; i < calendario.length; i++) {
+    const dias = (Date.parse(calendario[i] + 'T00:00:00Z') - Date.parse(calendario[i - 1] + 'T00:00:00Z')) / 86400000;
+    if (dias <= 5) cortos++;
+  }
+  return cortos / (calendario.length - 1) >= 0.98;
+}
+
 // ─────────────────── piezas de precio ───────────────────
 
 const ok = (x) => x != null && Number.isFinite(x) && x > 0;
@@ -640,7 +653,7 @@ function renderResumenMarkdown(s) {
 export {
   CRITERIOS_FUERZA, SECTOR_ETF, SECTOR_DE, SESGO_SUPERVIVENCIA,
   media, varianza, mediana, tMedia, tWelch,
-  lunesDe, viernesDe, construyeSemanas, vidaCotizada, ema, indicesOperacion, retornoOperacion,
+  lunesDe, viernesDe, construyeSemanas, calendarioEsDiario, vidaCotizada, ema, indicesOperacion, retornoOperacion,
   construyeObservaciones, resumenGrupo, difPareada, veredicto, corre,
   renderResumenMarkdown, pct, num,
 };
